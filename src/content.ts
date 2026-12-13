@@ -5,10 +5,20 @@ export const INSTALL = {
     cmd: "curl -1sLf 'https://dl.cloudsmith.io/public/jgoterris/orbit/setup.deb.sh' | sudo -E bash\nsudo apt install orbit",
   },
   go: { label: 'Go', cmd: 'go install github.com/JGoterris/orbit/cmd/orbit@latest' },
-  agents: { label: 'AI agents', cmd: 'npx skills add JGoterris/orbit --skill orbit' },
+  agents: { label: 'AI agents', cmd: 'orbit mcp install claude' },
 } as const
 
 export type InstallTab = keyof typeof INSTALL
+
+// the agents `orbit mcp install` knows
+export const MCP_AGENTS = [
+  { name: 'claude', label: 'Claude Code' },
+  { name: 'codex', label: 'Codex' },
+  { name: 'gemini', label: 'Gemini CLI' },
+  { name: 'cursor', label: 'Cursor' },
+  { name: 'vscode', label: 'VS Code' },
+  { name: 'opencode', label: 'opencode' },
+] as const
 
 export const FEATURES = [
   {
@@ -47,6 +57,24 @@ export const FEATURES = [
     t: 'Git across all repos',
     d: 'Multi-repo fetch / pull / push, and lazygit one key away.',
   },
+  {
+    n: '07',
+    c: '#22d3ee',
+    t: 'Automatic ports',
+    d: 'port: auto picks a free port and moves it if something takes it; ${services.db.port} wires services together.',
+  },
+  {
+    n: '08',
+    c: '#a78bfa',
+    t: 'One stack per worktree',
+    d: 'Each git worktree runs its own copy, with its own containers and volumes, and the .env files it lacks.',
+  },
+  {
+    n: '09',
+    c: '#4ade80',
+    t: 'MCP server for agents',
+    d: 'Claude Code, Codex, Cursor… start, restart and read the logs of your services, right where you see them.',
+  },
 ]
 
 export type DocNavItem = { section: string } | { label: string; path: string; desc: string }
@@ -56,7 +84,7 @@ export const DOCNAV: DocNavItem[] = [
   { label: 'Features', path: 'features.md', desc: 'Everything orbit does, in detail: the dependency graph, external services, logs, metrics and more.' },
   { label: 'Usage', path: 'usage.md', desc: 'Commands of the orbit CLI, and how to edit orbit.yaml while orbit runs.' },
   { label: 'Keys', path: 'keys.md', desc: 'Keyboard shortcuts of the orbit TUI.' },
-  { label: 'Configuration', path: 'configuration.md', desc: 'The orbit.yaml reference: editor support, hooks, environment variables and healthchecks.' },
+  { label: 'Configuration', path: 'configuration.md', desc: 'The orbit.yaml reference: editor support, hooks, environment variables, healthchecks, automatic ports and git worktrees.' },
   { label: 'Git', path: 'git.md', desc: 'The Git view of orbit and its multi-repo actions: fetch, pull and push.' },
   { section: 'Plugins' },
   { label: 'Using plugins', path: 'plugins/index.md', desc: 'Install and use orbit plugins: new tabs, columns, badges, commands and service types.' },
@@ -68,7 +96,7 @@ export const DOCNAV: DocNavItem[] = [
   { section: 'More' },
   { label: 'Themes', path: 'themes.md', desc: 'Built-in orbit themes and how to write your own.' },
   { label: 'Scripting & editors', path: 'scripting.md', desc: 'The local socket of orbit and its JSON-RPC protocol, for scripts and editors.' },
-  { label: 'AI agents', path: 'agents.md', desc: 'The optional orbit skill that lets coding agents like Claude Code, Codex and Cursor drive orbit.' },
+  { label: 'AI agents', path: 'agents.md', desc: 'The orbit MCP server, and the optional skill, that let coding agents like Claude Code, Codex and Cursor drive orbit.' },
   { label: 'Platforms', path: 'platforms.md', desc: 'How orbit differs on Linux, macOS and Windows.' },
   { label: 'Upgrading from 0.x', path: 'upgrading.md', desc: 'Moving from the TypeScript version (0.x) of orbit to the Go one.' },
 ]

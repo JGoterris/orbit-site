@@ -54,7 +54,7 @@ function homeBody() {
     1160,
     `${topLinks}
 <h1>Every local service, in orbit.</h1>
-<p>The local dev stack manager for your terminal. Dependency-aware startup, background supervision, live logs and graph, plugins, and a CLI your AI agents can drive.</p>
+<p>The local dev stack manager for your terminal. Dependency-aware startup, background supervision, live logs and graph, plugins, and an MCP server for your AI agents.</p>
 <h2>Features</h2>
 <ul>${features}</ul>`,
   )

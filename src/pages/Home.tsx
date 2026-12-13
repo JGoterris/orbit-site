@@ -2,7 +2,7 @@ import { useCallback, useState, type CSSProperties, type ReactNode } from 'react
 import HeroLogo from '../components/HeroLogo'
 import { logoReady } from '../components/logoClock'
 import Demo from '../demo/Demo'
-import { FEATURES, INSTALL, type InstallTab } from '../content'
+import { FEATURES, INSTALL, MCP_AGENTS, type InstallTab } from '../content'
 import { useCopy } from '../lib/useCopy'
 import { useMobile } from '../lib/useMobile'
 import { homeHead } from '../lib/seo'
@@ -94,7 +94,7 @@ function Hero() {
           }}
         >
           The local dev stack manager for your terminal. Dependency-aware startup, background supervision, live logs
-          and graph, plugins, and a CLI your AI agents can drive.
+          and graph, plugins, and an MCP server for your AI agents.
         </p>
         <div
           data-reveal
@@ -255,7 +255,9 @@ function QuickStart() {
     { indent: 2, line: <span style={{ color: '#22d3ee' }}>api:</span> },
     { indent: 4, line: <>{key('cmd')}: npm run dev</> },
     { indent: 4, line: <>{key('cwd')}: ./api</> },
-    { indent: 4, line: <>{key('port')}: 3000</> },
+    { indent: 4, line: <>{key('port')}: auto</> },
+    { indent: 4, line: <>{key('env')}:</> },
+    { indent: 6, line: <>{key('PORT')}: <span style={{ color: '#4ade80' }}>{'${self.port}'}</span></> },
     { indent: 4, line: <>{key('depends_on')}: [postgres]</> },
   ]
 
@@ -305,13 +307,193 @@ function QuickStart() {
   )
 }
 
-const AGENT_STEPS = [
-  ['install the skill', 'npx skills add JGoterris/orbit --skill orbit'],
-  ['start, return once ready', 'orbit up -d [svc…]'],
-  ['state of every service', 'orbit status --json'],
-  ['recent logs, JSON per line', 'orbit logs api -n 100 --json'],
-  ['restart and wait until ready', 'orbit ctl restart api'],
+type SessionStep =
+  | { kind: 'user'; text: string }
+  | { kind: 'tool'; tool: string; args?: string; dot: string; result: ReactNode }
+  | { kind: 'agent'; text: string }
+
+const dim = (t: string) => <span style={{ color: '#64748b' }}>{t}</span>
+
+// an agent debugging a 500 with orbit's tools: what the section is about, in one glance
+const SESSION: SessionStep[] = [
+  { kind: 'user', text: 'the api returns 500 on /orders, fix it' },
+  {
+    kind: 'tool',
+    tool: 'status',
+    dot: '#f7768e',
+    result: (
+      <>
+        api <span style={{ color: '#f7768e' }}>unhealthy</span> {dim('· health check failing')}
+      </>
+    ),
+  },
+  {
+    kind: 'tool',
+    tool: 'logs',
+    args: 'api · grep "error"',
+    dot: '#e0af68',
+    result: <>api | Error: connect ECONNREFUSED 127.0.0.1:5432</>,
+  },
+  {
+    kind: 'tool',
+    tool: 'start',
+    args: 'postgres',
+    dot: '#4ade80',
+    result: (
+      <>
+        postgres <span style={{ color: '#4ade80' }}>healthy</span> {dim('· ready in 2.1s')}
+      </>
+    ),
+  },
+  {
+    kind: 'tool',
+    tool: 'restart',
+    args: 'api',
+    dot: '#4ade80',
+    result: (
+      <>
+        api <span style={{ color: '#4ade80' }}>healthy</span>
+      </>
+    ),
+  },
+  {
+    kind: 'agent',
+    text: 'postgres was stopped, so the api could not reach it. I started it and restarted the api: /orders answers 200 again.',
+  },
 ]
+
+function Session() {
+  const mobile = useMobile()
+
+  return (
+    <div
+      style={{
+        ...box,
+        overflow: 'hidden',
+        borderRadius: 14,
+        boxShadow: '0 30px 80px -40px #a78bfa55',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '11px 14px',
+          borderBottom: '1px solid #1e2836',
+          fontSize: 12,
+          color: '#64748b',
+        }}
+      >
+        {[0, 1, 2].map((i) => (
+          <span key={i} style={{ width: 12, height: 12, borderRadius: '50%', background: '#253043' }} />
+        ))}
+        <span style={{ marginLeft: 8 }}>your agent · my-stack</span>
+      </div>
+      <div
+        data-reveal-group
+        style={{
+          padding: mobile ? 18 : 24,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+          fontSize: mobile ? 12.5 : 13.5,
+          lineHeight: 1.6,
+        }}
+      >
+        {SESSION.map((step, i) => {
+          if (step.kind === 'user')
+            return (
+              <div key={i} data-reveal style={{ display: 'flex', gap: 10, color: '#e2e8f0' }}>
+                <span style={{ color: '#a78bfa' }}>›</span>
+                <span>{step.text}</span>
+              </div>
+            )
+          if (step.kind === 'agent')
+            return (
+              <div
+                key={i}
+                data-reveal
+                style={{ fontFamily: "'Geist', system-ui, sans-serif", fontSize: 15, color: '#cbd5e1', textWrap: 'pretty' }}
+              >
+                {step.text}
+              </div>
+            )
+          return (
+            <div key={i} data-reveal style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ color: step.dot }}>●</span>
+                <span>
+                  {dim('orbit · ')}
+                  <span style={{ color: '#22d3ee' }}>{step.tool}</span>
+                  {step.args && dim(`  ${step.args}`)}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 10, color: '#cbd5e1', minWidth: 0 }}>
+                <span style={{ color: '#3b4261' }}>└</span>
+                <span style={{ wordBreak: 'break-word', minWidth: 0 }}>{step.result}</span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function AgentInstall() {
+  const mobile = useMobile()
+  const { copied, copy } = useCopy()
+  const [agent, setAgent] = useState<string>(MCP_AGENTS[0].name)
+  const { container: tabs, marker } = useSlider<HTMLDivElement>('[data-current="true"]', agent, true)
+  const cmd = `orbit mcp install ${agent}`
+
+  return (
+    <div style={{ ...box, overflow: 'hidden', width: '100%' }}>
+      <div
+        ref={tabs}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          borderBottom: '1px solid #1e2836',
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <span ref={marker} className="slider" style={{ height: 2, background: '#22d3ee' }} />
+        {MCP_AGENTS.map((a) => (
+          <button
+            key={a.name}
+            data-current={agent === a.name}
+            onClick={() => setAgent(a.name)}
+            style={{
+              all: 'unset',
+              flexShrink: 0,
+              cursor: 'pointer',
+              padding: `12px ${mobile ? 12 : 14}px`,
+              ...mono,
+              fontSize: 12,
+              color: agent === a.name ? '#e2e8f0' : '#64748b',
+              transition: 'color var(--fast) var(--ease)',
+            }}
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 16 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: mobile ? 13 : 14, wordBreak: 'break-all' }}>
+          {prompt}
+          {cmd}
+        </div>
+        <button className="copy-btn" onClick={() => copy(cmd, 'mcp')}>
+          {copied === 'mcp' ? 'copied ✔' : 'copy'}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function Agents() {
   const mobile = useMobile()
@@ -321,47 +503,33 @@ function Agents() {
       style={{
         maxWidth: 1160,
         margin: '0 auto',
-        padding: mobile ? '24px 20px 64px' : '40px 24px 96px',
+        padding: mobile ? '48px 20px 64px' : '72px 24px 104px',
         display: 'flex',
-        gap: mobile ? 28 : 56,
+        gap: mobile ? 32 : 56,
         flexWrap: 'wrap',
+        alignItems: 'center',
         borderTop: '1px solid #1a2230',
       }}
     >
       <div
         data-reveal
-        style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 16, paddingTop: mobile ? 32 : 56 }}
+        style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 20 }}
       >
+        <div style={{ ...mono, fontSize: 13, color: '#94a3b8', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <span style={{ color: '#a78bfa' }}>●</span>
+          <span>MCP server · built in</span>
+        </div>
         <h2 style={h2}>Built for agents too</h2>
-        <p style={{ margin: 0, color: '#94a3b8', fontSize: 16, lineHeight: 1.6, maxWidth: 460, textWrap: 'pretty' }}>
-          Coding agents (Claude Code, Codex, Cursor…) can drive orbit through its CLI: start the services they need,
-          restart them and read the logs. They share the daemon with your TUI, so you see everything they do.
+        <p style={{ margin: 0, color: '#94a3b8', fontSize: 16, lineHeight: 1.6, maxWidth: 480, textWrap: 'pretty' }}>
+          Your agent starts what it needs, reads the logs and checks its fix. You watch it all from your TUI.
         </p>
+        <AgentInstall />
         <a href="/docs/agents/" style={{ fontSize: 14 }}>
           AI agents →
         </a>
       </div>
-      <div
-        data-reveal
-        style={{
-          ...box,
-          flex: '1 1 420px',
-          marginTop: mobile ? 0 : 56,
-          padding: mobile ? 18 : 24,
-          fontSize: 14,
-          lineHeight: 1.6,
-          gap: 14,
-        }}
-      >
-        {AGENT_STEPS.map(([note, cmd]) => (
-          <div key={cmd} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ color: '#64748b', fontSize: 12 }}># {note}</span>
-            <span style={{ wordBreak: 'break-word' }}>
-              {prompt}
-              {cmd}
-            </span>
-          </div>
-        ))}
+      <div data-reveal style={{ flex: '1 1 440px', minWidth: 0 }}>
+        <Session />
       </div>
     </section>
   )
